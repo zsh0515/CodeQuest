@@ -1,0 +1,22 @@
+{
+    "id": 3,
+    "name": "按钮与门",
+    "description": "走到按钮处激活它，打开门后通过",
+    "hint": "activate(\"btn1\") 可以激活按钮",
+    "starterCode": "# 先走到按钮旁，激活按钮，再通过门\nmove(right, 2)\nactivate(\"btn1\")\nmove(right, 3)\n",
+    "grid": [
+        [1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 0, 3, 0, 1],
+        [1, 0, 0, 0, 3, 0, 1],
+        [1, 0, 0, 0, 3, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1]
+    ],
+    "start": { "x": 1, "y": 2, "dir": "right" },
+    "goal": { "x": 5, "y": 2 },
+    "mechanisms": [
+        { "id": "btn1", "type": "button", "x": 2, "y": 2, "linkedTo": "door1" },
+        { "id": "door1", "type": "door", "x": 4, "y": 1, "active": false },
+        { "id": "door1", "type": "door", "x": 4, "y": 2, "active": false },
+        { "id": "door1", "type": "door", "x": 4, "y": 3, "active": false }
+    ]
+}

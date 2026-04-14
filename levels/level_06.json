@@ -1,0 +1,19 @@
+{
+    "id": 6,
+    "name": "函数封装",
+    "description": "用 def 封装重复动作，让代码更简洁",
+    "hint": "def walk_right(): 走到墙再停下",
+    "starterCode": "# 定义函数让代码更简洁\ndef walk_right():\n    while not is_wall(right):\n        move(right, 1)\n\ndef go_down():\n    turn(down)\n    move(down, 1)\n    turn(left)\n    walk_right()\n    turn(down)\n    move(down, 1)\n    turn(right)\n\nwalk_right()\ngo_down()\nwalk_right()\n",
+    "grid": [
+        [1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 0, 0, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 0, 0, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1]
+    ],
+    "start": { "x": 1, "y": 1, "dir": "right" },
+    "goal": { "x": 6, "y": 5 },
+    "mechanisms": []
+}

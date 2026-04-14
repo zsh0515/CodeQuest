@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeQuest - 可编程解谜游戏</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+    <h1>⚡ CodeQuest</h1>
+    <div class="level-selector" id="level-selector"></div>
+    <div class="header-actions">
+        <button class="btn btn-hint" onclick="showHint()">💡 提示</button>
+        <button class="btn btn-reset" onclick="resetLevel()">🔄 重置</button>
+        <button class="btn btn-run" onclick="runCode()">▶ 运行</button>
+    </div>
+</header>
+
+<main>
+    <div class="game-panel">
+        <canvas id="game-canvas" class="game-canvas"></canvas>
+        <div class="game-info">
+            <span>📐 关卡 <strong id="info-level">1</strong>/8</span>
+            <span>📍 位置 <strong id="info-pos">(1,1)</strong></span>
+            <span>📦 物品 <strong id="info-items">无</strong></span>
+            <span>🧭 方向 <strong id="info-dir">→</strong></span>
+        </div>
+    </div>
+    <div class="editor-panel">
+        <div class="level-title" id="level-title">第 1 关：初识移动</div>
+        <div class="level-desc" id="level-desc">使用 move() 让机器人走到终点</div>
+        <textarea id="code-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        <div class="console" id="console-output"></div>
+    </div>
+</main>
+
+<div class="hint-box" id="hint-box"></div>
+
+<!-- 编译器（顺序重要：先 AST，再环境，再 Lexer，再 Parser，再 Interpreter） -->
+<script src="js/lang/ast.js"></script>
+<script src="js/lang/env.js"></script>
+<script src="js/lang/lexer.js"></script>
+<script src="js/lang/parser.js"></script>
+<script src="js/lang/interpreter.js"></script>
+<!-- 游戏 -->
+<script src="js/game/mechanism.js"></script>
+<script src="js/game/player.js"></script>
+<script src="js/game/renderer.js"></script>
+<script src="js/game/level.js"></script>
+<script src="js/game/engine.js"></script>
+<!-- 主入口 -->
+<script src="js/main.js"></script>
+
+</body>
+</html>

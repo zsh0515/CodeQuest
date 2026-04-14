@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeQuest - 可编程解谜游戏</title>
+    <style>* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+    --bg-primary: #0f0f23;
+    --bg-secondary: #1a1a2e;
+    --bg-card: #16213e;
+    --accent: #e94560;
+    --accent2: #0f3460;
+    --text: #e0e0e0;
+    --text-dim: #888;
+    --success: #00e676;
+    --border: #333;
+}
+
+body {
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ---- 顶部栏 ---- */
+header {
+    display: flex;
+    align-items: center;
+    padding: 8px 20px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+    flex-shrink: 0;
+}
+
+header h1 {
+    font-size: 20px;
+    color: var(--accent);
+    letter-spacing: 2px;
+}
+
+.level-selector {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.level-btn {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.level-btn:hover { border-color: var(--accent); }
+.level-btn.active { border-color: var(--accent); background: var(--accent); color: #fff; }
+.level-btn.completed { border-color: var(--success); color: var(--success); }
+.level-btn.completed.active { background: var(--success); color: #fff; }
+
+.header-actions { margin-left: auto; display: flex; gap: 8px; }
+
+.btn {
+    padding: 6px 16px;
+    border-radius: 6px;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-run { background: var(--accent); color: #fff; }
+.btn-run:hover { background: #ff5c75; }
+.btn-reset { background: var(--accent2); color: #fff; }
+.btn-reset:hover { background: #1a4a8a; }
+.btn-hint { background: #555; color: #fff; }
+.btn-hint:hover { background: #777; }
+
+/* ---- 主体 ---- */
+main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+}
+
+/* ---- 游戏区域 ---- */
+.game-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    min-width: 0;
+}
+
+.game-canvas {
+    border-radius: 12px;
+    background: var(--bg-secondary);
+}
+
+.game-info {
+    display: flex;
+    gap: 20px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--text-dim);
+}
+
+.game-info span { display: flex; align-items: center; gap: 4px; }
+
+/* ---- 编辑器面板 ---- */
+.editor-panel {
+    width: 440px;
+    min-width: 380px;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--border);
+    background: var(--bg-secondary);
+}
+
+.level-title {
+    padding: 10px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+}
+
+.level-desc {
+    padding: 8px 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card);
+}
+
+/* 编辑器 */
+#code-editor {
+    flex: 1;
+    width: 100%;
+    min-height: 200px;
+    background: #1e1e1e;
+    color: #d4d4d4;
+    border: none;
+    padding: 12px 16px;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: none;
+    outline: none;
+    tab-size: 4;
+}
+
+/* 控制台 */
+.console {
+    height: 160px;
+    min-height: 100px;
+    border-top: 1px solid var(--border);
+    background: #0d1117;
+    overflow-y: auto;
+    padding: 8px 12px;
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.console-log {
+    color: #c9d1d9;
+    padding: 1px 0;
+}
+.console-log.error {
+    color: #f85149;
+}
+.console-log.success {
+    color: var(--success);
+    font-weight: bold;
+}
+
+/* ---- 提示弹窗 ---- */
+.hint-box {
+    display: none;
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-card);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 14px;
+    z-index: 100;
+    animation: fadeIn 0.3s;
+}
+
+.hint-box.show { display: block; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>⚡ CodeQuest</h1>
+    <div class="level-selector" id="level-selector"></div>
+    <div class="header-actions">
+        <button class="btn btn-hint" onclick="showHint()">💡 提示</button>
+        <button class="btn btn-reset" onclick="resetLevel()">🔄 重置</button>
+        <button class="btn btn-run" onclick="runCode()">▶ 运行</button>
+    </div>
+</header>
+
+<main>
+    <div class="game-panel">
+        <canvas id="game-canvas" class="game-canvas"></canvas>
+        <div class="game-info">
+            <span>📐 关卡 <strong id="info-level">1</strong>/8</span>
+            <span>📍 位置 <strong id="info-pos">(1,1)</strong></span>
+            <span>📦 物品 <strong id="info-items">无</strong></span>
+            <span>🧭 方向 <strong id="info-dir">→</strong></span>
+        </div>
+    </div>
+    <div class="editor-panel">
+        <div class="level-title" id="level-title">第 1 关：初识移动</div>
+        <div class="level-desc" id="level-desc">使用 move() 让机器人走到终点</div>
+        <textarea id="code-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        <div class="console" id="console-output"></div>
+    </div>
+</main>
+
+<div class="hint-box" id="hint-box"></div>
+
+<script>const LEVEL_DATA = [{"id":1,"name":"初识移动","description":"使用 move() 让机器人走到终点","hint":"试试 move(right, 3)","starterCode":"# 使用 move(方向, 步数) 控制机器人\nmove(right, 3)\n","grid":[[1,1,1,1,1],[1,0,0,0,1],[1,0,0,0,1],[1,1,1,1,1]],"start":{"x":1,"y":2,"dir":"right"},"goal":{"x":3,"y":2},"mechanisms":[]},{"id":2,"name":"学会转向","description":"学会 turn() 和 move() 的组合","hint":"先向右走，再向下走","starterCode":"# 走 L 型路径到终点\nmove(right, 3)\nturn(down)\nmove(down, 2)\n","grid":[[1,1,1,1,1,1],[1,0,0,0,0,1],[1,0,0,0,0,1],[1,0,0,0,1,1],[1,1,1,1,1,1]],"start":{"x":1,"y":1,"dir":"right"},"goal":{"x":3,"y":3},"mechanisms":[]},{"id":3,"name":"按钮与门","description":"走到按钮处激活它，打开门后通过","hint":"activate(\"btn1\") 可以激活按钮","starterCode":"# 先走到按钮旁，激活按钮，再通过门\nmove(right, 2)\nactivate(\"btn1\")\nmove(right, 3)\n","grid":[[1,1,1,1,1,1,1],[1,0,0,0,3,0,1],[1,0,0,0,3,0,1],[1,0,0,0,3,0,1],[1,1,1,1,1,1,1]],"start":{"x":1,"y":2,"dir":"right"},"goal":{"x":5,"y":2},"mechanisms":[{"id":"btn1","type":"button","x":2,"y":2,"linkedTo":"door1"},{"id":"door1","type":"door","x":4,"y":1,"active":false},{"id":"door1","type":"door","x":4,"y":2,"active":false},{"id":"door1","type":"door","x":4,"y":3,"active":false}]},{"id":4,"name":"循环的力量","description":"用 while 循环穿越弯弯绕绕的走廊","hint":"while not is_at(\"exit\"): 用 is_wall 检测岔路","starterCode":"# 用循环走到终点\n# 右边有路时走右边，否则前进\nwhile not is_at(\"exit\"):\n    if is_wall(right):\n        move(down, 1)\n    else:\n        move(right, 1)\n","grid":[[1,1,1,1,1,1],[1,0,0,0,0,1],[1,1,1,1,0,1],[1,0,0,0,0,1],[1,0,1,1,1,1],[1,0,0,0,0,1],[1,1,1,1,1,1]],"start":{"x":1,"y":1,"dir":"down"},"goal":{"x":4,"y":5},"mechanisms":[]},{"id":5,"name":"分支决策","description":"根据前方情况选择不同路径","hint":"用 is_wall() 检测方向","starterCode":"# 根据情况选择路线\nwhile not is_at(\"exit\"):\n    if is_wall(right):\n        if is_wall(down):\n            move(left, 1)\n        else:\n            move(down, 1)\n    else:\n        move(right, 1)\n","grid":[[1,1,1,1,1,1,1],[1,0,0,1,0,0,1],[1,0,0,1,0,0,1],[1,0,0,0,0,0,1],[1,0,0,1,0,0,1],[1,0,0,1,0,0,1],[1,1,1,1,1,1,1]],"start":{"x":1,"y":1,"dir":"right"},"goal":{"x":5,"y":5},"mechanisms":[]},{"id":6,"name":"函数封装","description":"用 def 封装重复动作，让代码更简洁","hint":"def walk_right(): 走到墙再停下","starterCode":"# 定义函数让代码更简洁\ndef walk_right():\n    while not is_wall(right):\n        move(right, 1)\n\ndef go_down():\n    turn(down)\n    move(down, 1)\n    turn(left)\n    walk_right()\n    turn(down)\n    move(down, 1)\n    turn(right)\n\nwalk_right()\ngo_down()\nwalk_right()\n","grid":[[1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,1],[1,1,1,1,1,1,0,1],[1,0,0,0,0,0,0,1],[1,0,1,1,1,1,1,1],[1,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1]],"start":{"x":1,"y":1,"dir":"right"},"goal":{"x":6,"y":5},"mechanisms":[]},{"id":7,"name":"物品系统","description":"拾取钥匙开门通过，别无他路！","hint":"grab() 拾取钥匙，use(\"key\") 使用钥匙开门","starterCode":"# 拿到钥匙开门，这是唯一通路！\nmove(right, 2)\ngrab()\nturn(down)\nmove(down, 2)\nuse(\"key\")\nmove(down, 3)\n","grid":[[1,1,1,1,1],[1,0,0,0,1],[1,0,0,0,1],[1,1,1,0,1],[1,0,0,0,1],[1,0,0,0,1],[1,0,0,0,1],[1,1,1,1,1]],"start":{"x":1,"y":1,"dir":"right"},"goal":{"x":3,"y":6},"mechanisms":[{"id":"key1","type":"key","x":3,"y":1,"keyName":"key"},{"id":"door1","type":"door","x":3,"y":3,"active":false}]},{"id":8,"name":"综合挑战","description":"运用所学一切：函数、循环、条件、物品！","hint":"先定义函数，再规划路线：拿钥匙→开门→按按钮→绕到出口","starterCode":"# 综合挑战 - 运用你学到的一切！\ndef go_right():\n    while not is_wall(right):\n        move(right, 1)\n\ndef go_left():\n    while not is_wall(left):\n        move(left, 1)\n\ndef go_down():\n    while not is_wall(down):\n        move(down, 1)\n\n# 向右走拿钥匙，然后开门\ngo_right()\nuse(\"key\")\nmove(right, 1)\n\n# 向下穿过竖通道\ngo_down()\n\n# 向左走按按钮\ngo_left()\nactivate(\"btn1\")\n\n# 向左走到出口\ngo_left()\n","grid":[[1,1,1,1,1,1,1,1,1],[1,0,0,0,3,0,0,0,1],[1,1,1,1,1,1,1,0,1],[1,1,1,1,1,1,1,0,1],[1,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1]],"start":{"x":1,"y":1,"dir":"right"},"goal":{"x":1,"y":4},"mechanisms":[{"id":"key1","type":"key","x":2,"y":1,"keyName":"key"},{"id":"door1","type":"door","x":4,"y":1,"active":false},{"id":"btn1","type":"button","x":4,"y":4,"linkedTo":"door2"},{"id":"door2","type":"door","x":2,"y":4,"active":false}]}];
+/**
+ * AST 节点定义 - MiniPy 抽象语法树
+ */
+
+// ==================== 表达式节点 ====================
+
+class NumberLiteral {
+    constructor(value) {
+        this.type = 'NumberLiteral';
+        this.value = value;
+    }
+}
+
+class StringLiteral {
+    constructor(value) {
+        this.type = 'StringLiteral';
+        this.value = value;
+    }
+}
+
+class BooleanLiteral {
+    constructor(value) {
+        this.type = 'BooleanLiteral';
+        this.value = value;
+    }
+}
+
+class Identifier {
+    constructor(name) {
+        this.type = 'Identifier';
+        this.name = name;
+    }
+}
+
+class BinaryExpr {
+    constructor(op, left, right) {
+        this.type = 'BinaryExpr';
+        this.op = op;
+        this.left = left;
+        this.right = right;
+    }
+}
+
+class UnaryExpr {
+    constructor(op, operand) {
+        this.type = 'UnaryExpr';
+        this.op = op;
+        this.operand = operand;
+    }
+}
+
+class CallExpr {
+    constructor(callee, args) {
+        this.type = 'CallExpr';
+        this.callee = callee;
+        this.args = args;
+    }
+}
+
+class MemberExpr {
+    constructor(object, property) {
+        this.type = 'MemberExpr';
+        this.object = object;
+        this.property = property;
+    }
+}
+
+// ==================== 语句节点 ====================
+
+class ExprStatement {
+    constructor(expr) {
+        this.type = 'ExprStatement';
+        this.expr = expr;
+    }
+}
+
+class AssignStatement {
+    constructor(name, value) {
+        this.type = 'AssignStatement';
+        this.name = name;
+        this.value = value;
+    }
+}
+
+class IfStatement {
+    constructor(condition, consequence, alternative) {
+        this.type = 'IfStatement';
+        this.condition = condition;
+        this.consequence = consequence;
+        this.alternative = alternative;
+    }
+}
+
+class WhileStatement {
+    constructor(condition, body) {
+        this.type = 'WhileStatement';
+        this.condition = condition;
+        this.body = body;
+    }
+}
+
+class ForStatement {
+    constructor(varName, iterable, body) {
+        this.type = 'ForStatement';
+        this.varName = varName;
+        this.iterable = iterable;
+        this.body = body;
+    }
+}
+
+class BlockStatement {
+    constructor(statements) {
+        this.type = 'BlockStatement';
+        this.statements = statements;
+    }
+}
+
+class FuncDef {
+    constructor(name, params, body) {
+        this.type = 'FuncDef';
+        this.name = name;
+        this.params = params;
+        this.body = body;
+    }
+}
+
+class ReturnStatement {
+    constructor(value) {
+        this.type = 'ReturnStatement';
+        this.value = value;
+    }
+}
+
+class BreakStatement {
+    constructor() {
+        this.type = 'BreakStatement';
+    }
+}
+
+class ContinueStatement {
+    constructor() {
+        this.type = 'ContinueStatement';
+    }
+}
+
+class PrintStatement {
+    constructor(expr) {
+        this.type = 'PrintStatement';
+        this.expr = expr;
+    }
+}
+
+/**
+ * 环境与作用域 - MiniPy
+ */
+
+class Environment {
+    constructor(parent) {
+        this.vars = new Map();
+        this.parent = parent || null;
+    }
+    define(name, value) { this.vars.set(name, value); }
+    get(name) {
+        if (this.vars.has(name)) return this.vars.get(name);
+        if (this.parent) return this.parent.get(name);
+        throw new MiniPyRuntimeError(`NameError: 未定义的变量 '${name}'`);
+    }
+    set(name, value) {
+        if (this.vars.has(name)) { this.vars.set(name, value); return; }
+        if (this.parent) { this.parent.set(name, value); return; }
+        throw new MiniPyRuntimeError(`NameError: 未定义的变量 '${name}'`);
+    }
+    has(name) {
+        if (this.vars.has(name)) return true;
+        return this.parent ? this.parent.has(name) : false;
+    }
+    createChild() { return new Environment(this); }
+}
+
+class MiniPyRuntimeError extends Error {
+    constructor(msg) { super(msg); this.name = 'MiniPyRuntimeError'; }
+}
+
+class BreakSignal {}
+class ContinueSignal {}
+class ReturnSignal {
+    constructor(v) { this.value = v; }
+}
+
+window.MiniPy = window.MiniPy || {};
+window.MiniPy.Environment = Environment;
+window.MiniPy.RuntimeError = MiniPyRuntimeError;
+window.MiniPy.BreakSignal = BreakSignal;
+window.MiniPy.ContinueSignal = ContinueSignal;
+window.MiniPy.ReturnSignal = ReturnSignal;
+
+/**
+ * 词法分析器 (Lexer/Tokenizer) - MiniPy
+ * 基于 DFA 状态机实现，支持 Python 风格缩进
+ */
+
+// Token 类型
+const TokenType = Object.freeze({
+    NUMBER:       'NUMBER',
+    STRING:       'STRING',
+    IDENTIFIER:   'IDENTIFIER',
+    INDENT:       'INDENT',
+    DEDENT:       'DEDENT',
+    PLUS:         'PLUS',
+    MINUS:        'MINUS',
+    STAR:         'STAR',
+    SLASH:        'SLASH',
+    MODULO:       'MODULO',
+    ASSIGN:       'ASSIGN',
+    EQ:           'EQ',
+    NEQ:          'NEQ',
+    LT:           'LT',
+    GT:           'GT',
+    LTE:          'LTE',
+    GTE:          'GTE',
+    LPAREN:       'LPAREN',
+    RPAREN:       'RPAREN',
+    LBRACKET:     'LBRACKET',
+    RBRACKET:     'RBRACKET',
+    COMMA:        'COMMA',
+    COLON:        'COLON',
+    DOT:          'DOT',
+    IF:           'IF',
+    ELSE:         'ELSE',
+    ELIF:         'ELIF',
+    WHILE:        'WHILE',
+    FOR:          'FOR',
+    IN:           'IN',
+    DEF:          'DEF',
+    RETURN:       'RETURN',
+    BREAK:        'BREAK',
+    CONTINUE:     'CONTINUE',
+    AND:          'AND',
+    OR:           'OR',
+    NOT:          'NOT',
+    TRUE:         'TRUE',
+    FALSE:        'FALSE',
+    RANGE:        'RANGE',
+    NEWLINE:      'NEWLINE',
+    EOF:          'EOF',
+    ERROR:        'ERROR',
+});
+
+const KEYWORDS = {
+    'if': TokenType.IF, 'else': TokenType.ELSE, 'elif': TokenType.ELIF,
+    'while': TokenType.WHILE, 'for': TokenType.FOR, 'in': TokenType.IN,
+    'def': TokenType.DEF, 'return': TokenType.RETURN,
+    'break': TokenType.BREAK, 'continue': TokenType.CONTINUE,
+    'and': TokenType.AND, 'or': TokenType.OR, 'not': TokenType.NOT,
+    'True': TokenType.TRUE, 'False': TokenType.FALSE,
+    'range': TokenType.RANGE,
+};
+
+class Token {
+    constructor(type, value, line, col) {
+        this.type = type;
+        this.value = value;
+        this.line = line;
+        this.col = col;
+    }
+    toString() {
+        return `Token(${this.type}, ${JSON.stringify(this.value)}, L${this.line}:${this.col})`;
+    }
+}
+
+class Lexer {
+    constructor(source) {
+        this.source = source;
+        this.pos = 0;
+        this.line = 1;
+        this.col = 1;
+        this.tokens = [];
+        this.indentStack = [0];
+        this.atLineStart = true;
+    }
+
+    peek()        { return this.pos < this.source.length ? this.source[this.pos] : null; }
+    peekNext()    { return this.pos + 1 < this.source.length ? this.source[this.pos + 1] : null; }
+
+    advance() {
+        const ch = this.source[this.pos++];
+        if (ch === '\n') { this.line++; this.col = 1; } else { this.col++; }
+        return ch;
+    }
+
+    match(expected) {
+        if (this.peek() === expected) { this.advance(); return true; }
+        return false;
+    }
+
+    makeToken(type, value) { return new Token(type, value, this.line, this.col); }
+    errorToken(msg)        { return new Token(TokenType.ERROR, msg, this.line, this.col); }
+
+    // ---- 缩进处理 ----
+    handleIndent() {
+        let indent = 0;
+        while (this.peek() === ' ') { indent++; this.advance(); }
+        // 跳过 tab（不支持混合缩进，但忽略 tab 避免死循环）
+        while (this.peek() === '\t') { this.advance(); }
+
+        if (this.peek() === '\n' || this.peek() === null || this.peek() === '#') return;
+
+        const current = this.indentStack[this.indentStack.length - 1];
+        if (indent > current) {
+            this.indentStack.push(indent);
+            this.tokens.push(this.makeToken(TokenType.INDENT, indent));
+        } else {
+            while (indent < this.indentStack[this.indentStack.length - 1]) {
+                this.indentStack.pop();
+                this.tokens.push(this.makeToken(TokenType.DEDENT, indent));
+            }
+            if (indent !== this.indentStack[this.indentStack.length - 1]) {
+                this.tokens.push(this.errorToken(
+                    `IndentationError: expected ${this.indentStack[this.indentStack.length - 1]}, got ${indent}`
+                ));
+            }
+        }
+    }
+
+    // 跳过行内空白（空格、tab、\r）
+    skipInlineWhitespace() {
+        while (this.peek() && ' \t\r'.includes(this.peek())) this.advance();
+    }
+
+    readNumber() {
+        const sLine = this.line, sCol = this.col;
+        let s = '';
+        while (this.peek() && /[0-9]/.test(this.peek())) s += this.advance();
+        return new Token(TokenType.NUMBER, parseInt(s, 10), sLine, sCol);
+    }
+
+    readString(quote) {
+        const sLine = this.line, sCol = this.col;
+        this.advance();
+        let s = '';
+        while (this.peek() && this.peek() !== quote) {
+            if (this.peek() === '\\') {
+                this.advance();
+                const c = this.advance();
+                const esc = { n: '\n', t: '\t', '\\': '\\' };
+                s += esc[c] !== undefined ? esc[c] : c;
+            } else {
+                s += this.advance();
+            }
+        }
+        if (!this.peek()) return new Token(TokenType.ERROR, '字符串未闭合', sLine, sCol);
+        this.advance();
+        return new Token(TokenType.STRING, s, sLine, sCol);
+    }
+
+    readIdentifier() {
+        const sLine = this.line, sCol = this.col;
+        let name = '';
+        while (this.peek() && /[a-zA-Z0-9_]/.test(this.peek())) name += this.advance();
+        return new Token(KEYWORDS[name] || TokenType.IDENTIFIER, name, sLine, sCol);
+    }
+
+    readOperator() {
+        const sLine = this.line, sCol = this.col;
+        const ch = this.advance();
+        const n = this.peek();
+        if (ch === '=' && n === '=') { this.advance(); return new Token(TokenType.EQ, '==', sLine, sCol); }
+        if (ch === '!' && n === '=') { this.advance(); return new Token(TokenType.NEQ, '!=', sLine, sCol); }
+        if (ch === '<' && n === '=') { this.advance(); return new Token(TokenType.LTE, '<=', sLine, sCol); }
+        if (ch === '>' && n === '=') { this.advance(); return new Token(TokenType.GTE, '>=', sLine, sCol); }
+        const map = {
+            '+': TokenType.PLUS, '-': TokenType.MINUS, '*': TokenType.STAR,
+            '/': TokenType.SLASH, '%': TokenType.MODULO, '=': TokenType.ASSIGN,
+            '<': TokenType.LT, '>': TokenType.GT,
+            '(': TokenType.LPAREN, ')': TokenType.RPAREN,
+            '[': TokenType.LBRACKET, ']': TokenType.RBRACKET,
+            ',': TokenType.COMMA, ':': TokenType.COLON, '.': TokenType.DOT,
+        };
+        if (map[ch]) return new Token(map[ch], ch, sLine, sCol);
+        return new Token(TokenType.ERROR, `未知字符: '${ch}'`, sLine, sCol);
+    }
+
+    tokenize() {
+        while (this.pos < this.source.length) {
+            // 行首：先处理缩进
+            if (this.atLineStart) {
+                this.handleIndent();
+                this.atLineStart = false;
+                // handleIndent 后如果是空行或注释，跳到下一轮（空行不产生 NEWLINE）
+                if (this.peek() === '\n' || this.peek() === '#' || !this.peek()) {
+                    if (this.peek() === '\n') {
+                        this.advance();
+                        this.atLineStart = true;
+                    }
+                    continue;
+                }
+            } else {
+                // 行内：只跳过 tab 和 \r，保留空格（行内空格不应出现但安全起见）
+                this.skipInlineWhitespace();
+            }
+
+            const ch = this.peek();
+            if (!ch) break;
+
+            // 换行
+            if (ch === '\n') {
+                this.tokens.push(this.makeToken(TokenType.NEWLINE, '\\n'));
+                this.advance();
+                this.atLineStart = true;
+                continue;
+            }
+
+            // 注释
+            if (ch === '#') {
+                while (this.peek() && this.peek() !== '\n') this.advance();
+                continue;
+            }
+
+            // 数字
+            if (/[0-9]/.test(ch)) { this.tokens.push(this.readNumber()); continue; }
+            // 字符串
+            if (ch === '"' || ch === "'") { this.tokens.push(this.readString(ch)); continue; }
+            // 标识符
+            if (/[a-zA-Z_]/.test(ch)) { this.tokens.push(this.readIdentifier()); continue; }
+            // 运算符
+            this.tokens.push(this.readOperator());
+        }
+
+        // 末尾 DEDENT
+        while (this.indentStack.length > 1) {
+            this.indentStack.pop();
+            this.tokens.push(this.makeToken(TokenType.DEDENT, 0));
+        }
+        if (this.tokens.length && this.tokens[this.tokens.length - 1].type !== TokenType.NEWLINE) {
+            this.tokens.push(this.makeToken(TokenType.NEWLINE, '\\n'));
+        }
+        this.tokens.push(this.makeToken(TokenType.EOF, null));
+        return this.tokens;
+    }
+}
+
+window.MiniPy = window.MiniPy || {};
+window.MiniPy.TokenType = TokenType;
+window.MiniPy.Token = Token;
+window.MiniPy.Lexer = Lexer;
+
+/**
+ * 语法分析器 (Parser) - MiniPy
+ * 递归下降 + LL(1) 文法
+ */
+
+(function() {
+    const { TokenType } = window.MiniPy;
+
+    class ParseError extends Error {
+        constructor(message, token) {
+            super(message);
+            this.name = 'ParseError';
+            this.token = token;
+        }
+    }
+
+    class Parser {
+        constructor(tokens) {
+            this.tokens = tokens;
+            this.pos = 0;
+        }
+
+        peek()     { return this.tokens[this.pos]; }
+        peekNext() { return this.pos + 1 < this.tokens.length ? this.tokens[this.pos + 1] : null; }
+        advance()  { return this.tokens[this.pos++]; }
+        check(type){ return this.peek() && this.peek().type === type; }
+
+        match(...types) {
+            for (const t of types) {
+                if (this.check(t)) return this.advance();
+            }
+            return null;
+        }
+
+        expect(type, msg) {
+            if (this.check(type)) return this.advance();
+            const tok = this.peek();
+            throw new ParseError(msg || `期望 ${type}，得到 ${tok ? tok.type : 'EOF'}`, tok);
+        }
+
+        // ---- 程序入口 ----
+        parse() {
+            const stmts = [];
+            // 跳过前导 NEWLINE / DEDENT
+            while (this.match(TokenType.NEWLINE, TokenType.DEDENT)) {}
+            while (!this.check(TokenType.EOF)) {
+                stmts.push(this.parseStatement());
+                // 跳过语句后的 NEWLINE、DEDENT
+                while (this.match(TokenType.NEWLINE, TokenType.DEDENT)) {}
+            }
+            return new BlockStatement(stmts);
+        }
+
+        // ---- 语句块 ----
+        // 在当前缩进级解析语句列表，遇到 DEDENT/ELSE/ELIF/EOF 时停止
+        parseBlock() {
+            const stmts = [];
+            while (this.match(TokenType.NEWLINE)) {}
+            while (!this.check(TokenType.EOF) && !this.check(TokenType.DEDENT) &&
+                   !this.check(TokenType.ELSE) && !this.check(TokenType.ELIF) &&
+                   !this.check(TokenType.INDENT)) {
+                stmts.push(this.parseStatement());
+                // 语句后需要 NEWLINE 分隔，跳过多余的
+                while (this.match(TokenType.NEWLINE)) {}
+            }
+            return stmts;
+        }
+
+        parseStatement() {
+            const t = this.peek().type;
+            if (t === TokenType.IF)       return this.parseIf();
+            if (t === TokenType.WHILE)    return this.parseWhile();
+            if (t === TokenType.FOR)      return this.parseFor();
+            if (t === TokenType.DEF)      return this.parseFuncDef();
+            if (t === TokenType.RETURN)   return this.parseReturn();
+            if (t === TokenType.BREAK)    { this.advance(); return new BreakStatement(); }
+            if (t === TokenType.CONTINUE) { this.advance(); return new ContinueStatement(); }
+            return this.parseExprOrAssign();
+        }
+
+        parseExprOrAssign() {
+            const expr = this.parseExpr();
+            if (expr.type === 'Identifier' && this.match(TokenType.ASSIGN)) {
+                return new AssignStatement(expr.name, this.parseExpr());
+            }
+            if (expr.type === 'CallExpr' && expr.callee.name === 'print') {
+                return new PrintStatement(expr.args[0]);
+            }
+            return new ExprStatement(expr);
+        }
+
+        parseIf() {
+            this.expect(TokenType.IF);
+            const cond = this.parseExpr();
+            this.expect(TokenType.COLON);
+            const body = this.parseIndentedBlock();
+            let alt = null;
+            if (this.match(TokenType.ELIF))     alt = this.parseIf();
+            else if (this.match(TokenType.ELSE)) { this.expect(TokenType.COLON); alt = this.parseIndentedBlock(); }
+            return new IfStatement(cond, body, alt);
+        }
+
+        parseWhile() {
+            this.expect(TokenType.WHILE);
+            const cond = this.parseExpr();
+            this.expect(TokenType.COLON);
+            return new WhileStatement(cond, this.parseIndentedBlock());
+        }
+
+        parseFor() {
+            this.expect(TokenType.FOR);
+            const varName = this.expect(TokenType.IDENTIFIER).value;
+            this.expect(TokenType.IN);
+            const iter = this.parseExpr();
+            this.expect(TokenType.COLON);
+            return new ForStatement(varName, iter, this.parseIndentedBlock());
+        }
+
+        parseFuncDef() {
+            this.expect(TokenType.DEF);
+            const name = this.expect(TokenType.IDENTIFIER).value;
+            this.expect(TokenType.LPAREN);
+            const params = [];
+            if (!this.check(TokenType.RPAREN)) {
+                params.push(this.expect(TokenType.IDENTIFIER).value);
+                while (this.match(TokenType.COMMA)) params.push(this.expect(TokenType.IDENTIFIER).value);
+            }
+            this.expect(TokenType.RPAREN);
+            this.expect(TokenType.COLON);
+            return new FuncDef(name, params, this.parseIndentedBlock());
+        }
+
+        parseReturn() {
+            this.expect(TokenType.RETURN);
+            let val = null;
+            if (!this.check(TokenType.NEWLINE) && !this.check(TokenType.EOF) && !this.check(TokenType.DEDENT)) {
+                val = this.parseExpr();
+            }
+            return new ReturnStatement(val);
+        }
+
+        parseIndentedBlock() {
+            // 冒号后可能有换行，跳过
+            this.match(TokenType.NEWLINE);
+            this.expect(TokenType.INDENT);
+            const stmts = this.parseBlock();
+            this.expect(TokenType.DEDENT);
+            return new BlockStatement(stmts);
+        }
+
+        // ---- 表达式优先级 ----
+        parseExpr()       { return this.parseOr(); }
+        parseOr() {
+            let l = this.parseAnd();
+            while (this.match(TokenType.OR)) l = new BinaryExpr('or', l, this.parseAnd());
+            return l;
+        }
+        parseAnd() {
+            let l = this.parseNot();
+            while (this.match(TokenType.AND)) l = new BinaryExpr('and', l, this.parseNot());
+            return l;
+        }
+        parseNot() {
+            if (this.match(TokenType.NOT)) return new UnaryExpr('not', this.parseNot());
+            return this.parseComparison();
+        }
+        parseComparison() {
+            let l = this.parseAddSub();
+            while (true) {
+                const op = this.match(TokenType.EQ, TokenType.NEQ, TokenType.LT, TokenType.GT, TokenType.LTE, TokenType.GTE);
+                if (!op) break;
+                l = new BinaryExpr(op.value, l, this.parseAddSub());
+            }
+            return l;
+        }
+        parseAddSub() {
+            let l = this.parseMulDiv();
+            while (true) {
+                const op = this.match(TokenType.PLUS, TokenType.MINUS);
+                if (!op) break;
+                l = new BinaryExpr(op.value, l, this.parseMulDiv());
+            }
+            return l;
+        }
+        parseMulDiv() {
+            let l = this.parseUnary();
+            while (true) {
+                const op = this.match(TokenType.STAR, TokenType.SLASH, TokenType.MODULO);
+                if (!op) break;
+                l = new BinaryExpr(op.value, l, this.parseUnary());
+            }
+            return l;
+        }
+        parseUnary() {
+            if (this.match(TokenType.MINUS)) return new UnaryExpr('-', this.parseUnary());
+            return this.parseCall();
+        }
+        parseCall() {
+            let expr = this.parsePrimary();
+            while (true) {
+                if (this.match(TokenType.LPAREN)) {
+                    const args = [];
+                    if (!this.check(TokenType.RPAREN)) {
+                        args.push(this.parseExpr());
+                        while (this.match(TokenType.COMMA)) args.push(this.parseExpr());
+                    }
+                    this.expect(TokenType.RPAREN);
+                    expr = new CallExpr(expr, args);
+                } else if (this.match(TokenType.DOT)) {
+                    expr = new MemberExpr(expr, this.expect(TokenType.IDENTIFIER).value);
+                } else break;
+            }
+            return expr;
+        }
+        parsePrimary() {
+            if (this.match(TokenType.NUMBER)) return new NumberLiteral(this.tokens[this.pos - 1].value);
+            if (this.match(TokenType.STRING)) return new StringLiteral(this.tokens[this.pos - 1].value);
+            if (this.match(TokenType.TRUE))    return new BooleanLiteral(true);
+            if (this.match(TokenType.FALSE))   return new BooleanLiteral(false);
+            if (this.match(TokenType.LPAREN)) {
+                const e = this.parseExpr();
+                this.expect(TokenType.RPAREN);
+                return e;
+            }
+            if (this.match(TokenType.LBRACKET)) {
+                const elems = [];
+                if (!this.check(TokenType.RBRACKET)) {
+                    elems.push(this.parseExpr());
+                    while (this.match(TokenType.COMMA)) elems.push(this.parseExpr());
+                }
+                this.expect(TokenType.RBRACKET);
+                return new CallExpr(new Identifier('list'), elems);
+            }
+            if (this.check(TokenType.IDENTIFIER) || this.check(TokenType.RANGE)) {
+                return new Identifier(this.advance().value);
+            }
+            const tok = this.peek();
+            throw new ParseError(`无法解析的表达式: ${tok?.type} ${JSON.stringify(tok?.value)}`, tok);
+        }
+    }
+
+    window.MiniPy.Parser = Parser;
+    window.MiniPy.ParseError = ParseError;
+})();
+
+/**
+ * 解释器 (Interpreter) - MiniPy
+ * AST 遍历执行，内置函数桥接游戏 API
+ */
+
+(function() {
+    const { Environment, RuntimeError, BreakSignal, ContinueSignal, ReturnSignal } = window.MiniPy;
+
+    class Interpreter {
+        constructor(gameAPI) {
+            this.gameAPI = gameAPI || {};
+            this.globalEnv = this._createGlobal();
+            this.stepCount = 0;
+            this.maxSteps = 10000;
+            this.logs = [];
+        }
+
+        _createGlobal() {
+            const env = new Environment();
+            const self = this;
+
+            // ---- 工具函数 ----
+            env.define('print',  { builtin: true, fn: a => { self.log(String(a[0])); return a[0]; } });
+            env.define('abs',    { builtin: true, fn: a => Math.abs(a[0]) });
+            env.define('min',    { builtin: true, fn: a => Math.min(...a) });
+            env.define('max',    { builtin: true, fn: a => Math.max(...a) });
+            env.define('len',    { builtin: true, fn: a => {
+                if (Array.isArray(a[0])) return a[0].length;
+                throw new RuntimeError('len() 只能用于列表');
+            }});
+            env.define('range',  { builtin: true, fn: a => {
+                let s = 0, e, step = 1;
+                if (a.length === 1)      { e = a[0]; }
+                else if (a.length === 2) { s = a[0]; e = a[1]; }
+                else                     { s = a[0]; e = a[1]; step = a[2]; }
+                const r = [];
+                if (step > 0) { for (let i = s; i < e; i += step) r.push(i); }
+                else if (step < 0) { for (let i = s; i > e; i += step) r.push(i); }
+                return r;
+            }});
+
+            // ---- 方向常量 ----
+            env.define('up',    'up');
+            env.define('down',  'down');
+            env.define('left',  'left');
+            env.define('right', 'right');
+
+            // ---- 游戏动作 ----
+            const gameAction = (name, fn) => {
+                env.define(name, { builtin: true, fn: a => {
+                    self._checkSteps();
+                    const r = fn(a);
+                    self.stepCount++;
+                    return r;
+                }});
+            };
+            gameAction('move',      a => self.gameAPI.move ? self.gameAPI.move(a[0], a[1] || 1) : null);
+            gameAction('turn',      a => self.gameAPI.turn ? self.gameAPI.turn(a[0]) : null);
+            gameAction('wait',      a => self.gameAPI.wait ? self.gameAPI.wait(a[0]) : null);
+            gameAction('activate',  a => self.gameAPI.activate ? self.gameAPI.activate(a[0]) : null);
+            gameAction('deactivate',a => self.gameAPI.deactivate ? self.gameAPI.deactivate(a[0]) : null);
+            gameAction('grab',      a => self.gameAPI.grab ? self.gameAPI.grab() : null);
+            gameAction('drop',      a => self.gameAPI.drop ? self.gameAPI.drop() : null);
+            gameAction('use',       a => self.gameAPI.use ? self.gameAPI.use(a[0]) : null);
+
+            // ---- 游戏条件 ----
+            env.define('is_wall',     { builtin: true, fn: a => self.gameAPI.isWall ? self.gameAPI.isWall(a[0]) : false });
+            env.define('is_at',       { builtin: true, fn: a => self.gameAPI.isAt ? self.gameAPI.isAt(a[0]) : false });
+            env.define('has_item',    { builtin: true, fn: a => self.gameAPI.hasItem ? self.gameAPI.hasItem(a[0]) : false });
+            env.define('is_active',   { builtin: true, fn: a => self.gameAPI.isActive ? self.gameAPI.isActive(a[0]) : false });
+            env.define('count_items', { builtin: true, fn: a => self.gameAPI.countItems ? self.gameAPI.countItems(a[0]) : 0 });
+            env.define('scan',        { builtin: true, fn: a => self.gameAPI.scan ? self.gameAPI.scan() : null });
+
+            return env;
+        }
+
+        _checkSteps() {
+            this.stepCount++;
+            if (this.stepCount > this.maxSteps) {
+                throw new RuntimeError(`执行超过 ${this.maxSteps} 步，可能存在无限循环`);
+            }
+        }
+
+        log(msg) {
+            this.logs.push(msg);
+            if (this.gameAPI.onLog) this.gameAPI.onLog(msg);
+        }
+
+        // ---- 执行入口 ----
+        execute(ast) {
+            this.stepCount = 0;
+            this.logs = [];
+            try {
+                const r = this._execBlock(ast, this.globalEnv);
+                return { success: true, result: r, logs: this.logs, steps: this.stepCount };
+            } catch (e) {
+                const msg = `${e.name || 'Error'}: ${e.message}`;
+                if (this.gameAPI.onError) this.gameAPI.onError(msg);
+                return { success: false, error: msg, logs: this.logs, steps: this.stepCount };
+            }
+        }
+
+        // ---- 语句执行 ----
+        _exec(node, env) {
+            switch (node.type) {
+                case 'BlockStatement':    return this._execBlock(node, env);
+                case 'ExprStatement':     return this._eval(node.expr, env);
+                case 'AssignStatement':   { const v = this._eval(node.value, env); env.set(node.name, v); return v; }
+                case 'IfStatement':       return this._execIf(node, env);
+                case 'WhileStatement':    return this._execWhile(node, env);
+                case 'ForStatement':      return this._execFor(node, env);
+                case 'FuncDef': {
+                    const self = this;
+                    env.define(node.name, { builtin: false, name: node.name, params: node.params, body: node.body, closure: env });
+                    return null;
+                }
+                case 'ReturnStatement':   throw new ReturnSignal(node.value ? this._eval(node.value, env) : null);
+                case 'BreakStatement':    throw new BreakSignal();
+                case 'ContinueStatement': throw new ContinueSignal();
+                case 'PrintStatement':    this.log(String(this._eval(node.expr, env))); return null;
+                default: throw new RuntimeError(`未知节点: ${node.type}`);
+            }
+        }
+
+        _execBlock(node, env) {
+            let r = null;
+            for (const s of node.statements) r = this._exec(s, env);
+            return r;
+        }
+
+        _execIf(node, env) {
+            if (this._eval(node.condition, env)) return this._execBlock(node.consequence, env);
+            if (node.alternative) {
+                return node.alternative.type === 'IfStatement'
+                    ? this._execIf(node.alternative, env)
+                    : this._execBlock(node.alternative, env);
+            }
+            return null;
+        }
+
+        _execWhile(node, env) {
+            let r = null;
+            while (this._eval(node.condition, env)) {
+                try { r = this._execBlock(node.body, env); }
+                catch (e) {
+                    if (e instanceof BreakSignal) break;
+                    if (e instanceof ContinueSignal) continue;
+                    throw e;
+                }
+            }
+            return r;
+        }
+
+        _execFor(node, env) {
+            const iter = this._eval(node.iterable, env);
+            if (!Array.isArray(iter)) throw new RuntimeError('for 需要可迭代对象');
+            let r = null;
+            for (const item of iter) {
+                env.define(node.varName, item);
+                try { r = this._execBlock(node.body, env); }
+                catch (e) {
+                    if (e instanceof BreakSignal) break;
+                    if (e instanceof ContinueSignal) continue;
+                    throw e;
+                }
+            }
+            return r;
+        }
+
+        // ---- 表达式求值 ----
+        _eval(node, env) {
+            switch (node.type) {
+                case 'NumberLiteral':  return node.value;
+                case 'StringLiteral':  return node.value;
+                case 'BooleanLiteral': return node.value;
+                case 'Identifier':     return env.get(node.name);
+                case 'BinaryExpr':     return this._evalBinary(node, env);
+                case 'UnaryExpr':      return this._evalUnary(node, env);
+                case 'CallExpr':       return this._evalCall(node, env);
+                case 'MemberExpr':     return this._evalMember(node, env);
+                default: throw new RuntimeError(`无法求值: ${node.type}`);
+            }
+        }
+
+        _evalBinary(node, env) {
+            const l = this._eval(node.left, env);
+            const r = this._eval(node.right, env);
+            const ops = {
+                '+': (a,b) => a+b, '-': (a,b) => a-b, '*': (a,b) => a*b,
+                '/': (a,b) => { if(b===0) throw new RuntimeError('除以零'); return Math.floor(a/b); },
+                '%': (a,b) => a%b, '==': (a,b) => a===b, '!=': (a,b) => a!==b,
+                '<': (a,b) => a<b, '>': (a,b) => a>b, '<=': (a,b) => a<=b, '>=': (a,b) => a>=b,
+                'and': (a,b) => a&&b, 'or': (a,b) => a||b,
+            };
+            if (!ops[node.op]) throw new RuntimeError(`未知运算符: ${node.op}`);
+            return ops[node.op](l, r);
+        }
+
+        _evalUnary(node, env) {
+            const v = this._eval(node.operand, env);
+            if (node.op === '-') return -v;
+            if (node.op === 'not') return !v;
+            throw new RuntimeError(`未知一元运算: ${node.op}`);
+        }
+
+        _evalCall(node, env) {
+            const callee = node.callee.type === 'Identifier'
+                ? env.get(node.callee.name)
+                : this._eval(node.callee, env);
+            const args = node.args.map(a => this._eval(a, env));
+
+            if (callee && callee.builtin) return callee.fn(args);
+            if (callee && !callee.builtin) {
+                // 用户函数
+                const local = callee.closure.createChild();
+                for (let i = 0; i < callee.params.length; i++) local.define(callee.params[i], args[i] ?? null);
+                try { return this._execBlock(callee.body, local); }
+                catch (e) { if (e instanceof ReturnSignal) return e.value; throw e; }
+            }
+            throw new RuntimeError(`'${node.callee.name || 'expr'}' 不是函数`);
+        }
+
+        _evalMember(node, env) {
+            const obj = this._eval(node.object, env);
+            if (Array.isArray(obj)) {
+                if (node.property === 'length') return obj.length;
+                return obj[typeof node.property === 'number' ? node.property : env.get(node.property)];
+            }
+            throw new RuntimeError(`无法访问属性 '${node.property}'`);
+        }
+    }
+
+    window.MiniPy.Interpreter = Interpreter;
+})();
+
+/**
+ * 机关系统 - 门、按钮、传送门、压力板、钥匙
+ */
+
+class Mechanism {
+    constructor(config) {
+        this.id = config.id;
+        this.type = config.type;
+        this.x = config.x;
+        this.y = config.y;
+        this.active = config.active || false;
+        this.linkedTo = config.linkedTo || null;
+        this.keyName = config.keyName || null;
+        this.targetX = config.targetX || 0;
+        this.targetY = config.targetY || 0;
+    }
+}
+
+class MechanismManager {
+    constructor() {
+        this.items = [];
+        this.onActivate = null;
+        this.onDeactivate = null;
+    }
+
+    add(config) {
+        const m = new Mechanism(config);
+        this.items.push(m);
+        return m;
+    }
+
+    get(id) {
+        return this.items.filter(m => m.id === id);
+    }
+
+    getFirst(id) {
+        return this.items.find(m => m.id === id) || null;
+    }
+
+    getByPos(x, y) {
+        return this.items.find(m => m.x === x && m.y === y) || null;
+    }
+
+    getAll() { return [...this.items]; }
+
+    activate(id) {
+        const ms = this.get(id);
+        if (!ms.length) return false;
+        for (const m of ms) {
+            m.active = true;
+            if (m.type === 'button' && m.linkedTo) {
+                for (const door of this.get(m.linkedTo)) door.active = true;
+            }
+            if (this.onActivate) this.onActivate(m);
+        }
+        return true;
+    }
+
+    deactivate(id) {
+        const ms = this.get(id);
+        if (!ms.length) return false;
+        for (const m of ms) {
+            m.active = false;
+            if (m.type === 'button' && m.linkedTo) {
+                for (const door of this.get(m.linkedTo)) door.active = false;
+            }
+            if (this.onDeactivate) this.onDeactivate(m);
+        }
+        return true;
+    }
+
+    isActive(id) {
+        const m = this.items.find(m => m.id === id);
+        return m ? m.active : false;
+    }
+
+    isBlocked(x, y) {
+        return this.items.some(m => m.x === x && m.y === y && m.type === 'door' && !m.active);
+    }
+
+    reset() {
+        for (const m of this.items) m.active = false;
+    }
+
+    clear() {
+        this.items = [];
+    }
+}
+
+/**
+ * 玩家角色
+ */
+
+class Player {
+    constructor(x, y, dir) {
+        this.x = x;
+        this.y = y;
+        this.dir = dir || 'right';      // facing direction
+        this.targetX = x;               // 动画目标
+        this.targetY = y;
+        this.animProgress = 1;          // 0->1 动画进度
+        this.inventory = [];            // 背包
+        this.alive = true;
+    }
+
+    // 方向向量
+    static DIR_MAP = {
+        up:    { dx: 0, dy: -1 },
+        down:  { dx: 0, dy: 1 },
+        left:  { dx: -1, dy: 0 },
+        right: { dx: 1, dy: 0 },
+    };
+
+    getDirOffset(dir) {
+        const d = dir || this.dir;
+        return Player.DIR_MAP[d] || { dx: 0, dy: 0 };
+    }
+
+    setDirection(dir) {
+        if (Player.DIR_MAP[dir]) this.dir = dir;
+    }
+
+    addItem(item) {
+        this.inventory.push(item);
+    }
+
+    removeItem(itemName) {
+        const idx = this.inventory.indexOf(itemName);
+        if (idx >= 0) {
+            this.inventory.splice(idx, 1);
+            return true;
+        }
+        return false;
+    }
+
+    hasItem(itemName) {
+        return this.inventory.includes(itemName);
+    }
+
+    countItems(itemName) {
+        return this.inventory.filter(i => i === itemName).length;
+    }
+
+    // 动画更新
+    update(dt) {
+        if (this.animProgress < 1) {
+            this.animProgress = Math.min(1, this.animProgress + dt * 5); // 200ms 动画
+        }
+    }
+
+    // 获取渲染位置（动画插值）
+    getRenderPos() {
+        const t = this._easeOut(this.animProgress);
+        return {
+            x: this.x + (this.targetX - this.x) * (1 - t),
+            y: this.y + (this.targetY - this.y) * (1 - t),
+        };
+    }
+
+    _easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+    reset(x, y, dir) {
+        this.x = x; this.y = y;
+        this.targetX = x; this.targetY = y;
+        this.dir = dir || 'right';
+        this.animProgress = 1;
+        this.inventory = [];
+        this.alive = true;
+    }
+}
+
+/**
+ * Canvas 渲染器
+ */
+
+class Renderer {
+    constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.cellSize = 64;
+        this.offsetX = 0;
+        this.offsetY = 0;
+
+        // 颜色主题
+        this.colors = {
+            bg:         '#1a1a2e',
+            wall:       '#4a4e69',
+            wallTop:    '#6b7094',
+            floor:      '#22223b',
+            floorGrid:  '#2a2a44',
+            player:     '#e94560',
+            playerEye:  '#ffffff',
+            goal:       '#00e676',
+            goalGlow:   '#00c853',
+            button:     '#ffd600',
+            buttonOff:  '#757575',
+            door:       '#ff6d00',
+            doorOpen:   '#4caf50',
+            key:        '#ffd600',
+            teleporter: '#aa00ff',
+            text:       '#e0e0e0',
+        };
+    }
+
+    // 设置地图偏移（居中显示）
+    centerMap(gridW, gridH) {
+        const mapW = gridW * this.cellSize;
+        const mapH = gridH * this.cellSize;
+        this.offsetX = Math.floor((this.canvas.width - mapW) / 2);
+        this.offsetY = Math.floor((this.canvas.height - mapH) / 2);
+    }
+
+    clear() {
+        this.ctx.fillStyle = this.colors.bg;
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+
+    // 绘制网格地图
+    drawGrid(grid, mechanisms) {
+        const cs = this.cellSize;
+        const ox = this.offsetX, oy = this.offsetY;
+
+        for (let y = 0; y < grid.length; y++) {
+            for (let x = 0; x < grid[y].length; x++) {
+                const px = ox + x * cs, py = oy + y * cs;
+                const cell = grid[y][x];
+
+                if (cell === 1) {
+                    // 墙壁（3D 效果）
+                    this.ctx.fillStyle = this.colors.wall;
+                    this.ctx.fillRect(px, py, cs, cs);
+                    this.ctx.fillStyle = this.colors.wallTop;
+                    this.ctx.fillRect(px, py, cs, cs * 0.3);
+                    // 边框
+                    this.ctx.strokeStyle = '#2d2f4e';
+                    this.ctx.lineWidth = 1;
+                    this.ctx.strokeRect(px + 0.5, py + 0.5, cs - 1, cs - 1);
+                } else {
+                    // 地板
+                    this.ctx.fillStyle = this.colors.floor;
+                    this.ctx.fillRect(px, py, cs, cs);
+                    this.ctx.strokeStyle = this.colors.floorGrid;
+                    this.ctx.lineWidth = 0.5;
+                    this.ctx.strokeRect(px + 0.5, py + 0.5, cs - 1, cs - 1);
+                }
+            }
+        }
+
+        // 绘制机关
+        if (mechanisms) {
+            for (const m of mechanisms.getAll()) {
+                this.drawMechanism(m);
+            }
+        }
+    }
+
+    // 绘制机关
+    drawMechanism(m) {
+        const cs = this.cellSize;
+        const px = this.offsetX + m.x * cs, py = this.offsetY + m.y * cs;
+        const pad = cs * 0.15;
+
+        switch (m.type) {
+            case 'button':
+                this.ctx.fillStyle = m.active ? this.colors.button : this.colors.buttonOff;
+                this._roundRect(px + pad, py + pad, cs - pad * 2, cs - pad * 2, 6);
+                // 图标
+                this.ctx.fillStyle = '#333';
+                this.ctx.font = `bold ${cs * 0.35}px monospace`;
+                this.ctx.textAlign = 'center';
+                this.ctx.textBaseline = 'middle';
+                this.ctx.fillText('⚡', px + cs / 2, py + cs / 2);
+                break;
+
+            case 'door':
+                if (m.active) {
+                    // 开门 - 半透明
+                    this.ctx.fillStyle = this.colors.doorOpen + '44';
+                    this._roundRect(px + 2, py + 2, cs - 4, cs - 4, 4);
+                    this.ctx.strokeStyle = this.colors.doorOpen;
+                    this.ctx.lineWidth = 2;
+                    this.ctx.setLineDash([4, 4]);
+                    this._strokeRoundRect(px + 2, py + 2, cs - 4, cs - 4, 4);
+                    this.ctx.setLineDash([]);
+                } else {
+                    // 关门
+                    this.ctx.fillStyle = this.colors.door;
+                    this._roundRect(px + 4, py + 4, cs - 8, cs - 8, 4);
+                    this.ctx.fillStyle = '#cc5500';
+                    this.ctx.fillRect(px + cs * 0.6, py + cs * 0.45, 4, cs * 0.2);
+                }
+                break;
+
+            case 'key':
+                this.ctx.fillStyle = this.colors.key;
+                this.ctx.beginPath();
+                this.ctx.arc(px + cs / 2, py + cs * 0.4, cs * 0.15, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.fillRect(px + cs / 2 - 3, py + cs * 0.5, 6, cs * 0.3);
+                break;
+
+            case 'teleporter':
+                const glow = this.colors.teleporter;
+                this.ctx.fillStyle = glow + '33';
+                this.ctx.beginPath();
+                this.ctx.arc(px + cs / 2, py + cs / 2, cs * 0.4, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.strokeStyle = glow;
+                this.ctx.lineWidth = 3;
+                this.ctx.beginPath();
+                this.ctx.arc(px + cs / 2, py + cs / 2, cs * 0.3, 0, Math.PI * 2);
+                this.ctx.stroke();
+                break;
+        }
+    }
+
+    // 绘制终点
+    drawGoal(x, y, time) {
+        const cs = this.cellSize;
+        const px = this.offsetX + x * cs, py = this.offsetY + y * cs;
+        const pulse = 0.8 + Math.sin(time * 3) * 0.2;
+
+        // 发光
+        const grad = this.ctx.createRadialGradient(
+            px + cs / 2, py + cs / 2, cs * 0.1,
+            px + cs / 2, py + cs / 2, cs * 0.45 * pulse
+        );
+        grad.addColorStop(0, this.colors.goalGlow + 'aa');
+        grad.addColorStop(1, this.colors.goalGlow + '00');
+        this.ctx.fillStyle = grad;
+        this.ctx.fillRect(px, py, cs, cs);
+
+        // 旗帜图标
+        this.ctx.fillStyle = this.colors.goal;
+        this.ctx.font = `${cs * 0.5}px sans-serif`;
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'middle';
+        this.ctx.fillText('🚩', px + cs / 2, py + cs / 2);
+    }
+
+    // 绘制玩家（机器人）
+    drawPlayer(player, time) {
+        const cs = this.cellSize;
+        const pos = player.getRenderPos();
+        const px = this.offsetX + pos.x * cs, py = this.offsetY + pos.y * cs;
+        const pad = cs * 0.1;
+        const bounce = Math.sin(time * 4) * 2;
+
+        // 身体
+        this.ctx.fillStyle = this.colors.player;
+        this._roundRect(px + pad, py + pad - bounce, cs - pad * 2, cs - pad * 2, 10);
+
+        // 眼睛（根据方向偏移）
+        const dirOff = player.getDirOffset(player.dir);
+        const eyeX = px + cs / 2 + dirOff.dx * cs * 0.12;
+        const eyeY = py + cs * 0.38 + dirOff.dy * cs * 0.08 - bounce;
+
+        this.ctx.fillStyle = this.colors.playerEye;
+        this.ctx.beginPath();
+        this.ctx.arc(eyeX - cs * 0.1, eyeY, cs * 0.07, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.arc(eyeX + cs * 0.1, eyeY, cs * 0.07, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // 瞳孔
+        this.ctx.fillStyle = '#333';
+        this.ctx.beginPath();
+        this.ctx.arc(eyeX - cs * 0.1 + dirOff.dx * 2, eyeY + dirOff.dy * 2, cs * 0.035, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.arc(eyeX + cs * 0.1 + dirOff.dx * 2, eyeY + dirOff.dy * 2, cs * 0.035, 0, Math.PI * 2);
+        this.ctx.fill();
+    }
+
+    // 绘制机关标签
+    drawLabels(mechanisms) {
+        const cs = this.cellSize;
+        this.ctx.font = `bold ${Math.max(10, cs * 0.18)}px monospace`;
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'bottom';
+        this.ctx.fillStyle = '#888';
+
+        for (const m of mechanisms.getAll()) {
+            if (m.id) {
+                const px = this.offsetX + m.x * cs + cs / 2;
+                const py = this.offsetY + m.y * cs - 2;
+                this.ctx.fillText(m.id, px, py);
+            }
+        }
+    }
+
+    _roundRect(x, y, w, h, r) {
+        this.ctx.beginPath();
+        this.ctx.moveTo(x + r, y);
+        this.ctx.lineTo(x + w - r, y);
+        this.ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        this.ctx.lineTo(x + w, y + h - r);
+        this.ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        this.ctx.lineTo(x + r, y + h);
+        this.ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        this.ctx.lineTo(x, y + r);
+        this.ctx.quadraticCurveTo(x, y, x + r, y);
+        this.ctx.closePath();
+        this.ctx.fill();
+    }
+
+    _strokeRoundRect(x, y, w, h, r) {
+        this.ctx.beginPath();
+        this.ctx.moveTo(x + r, y);
+        this.ctx.lineTo(x + w - r, y);
+        this.ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        this.ctx.lineTo(x + w, y + h - r);
+        this.ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        this.ctx.lineTo(x + r, y + h);
+        this.ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        this.ctx.lineTo(x, y + r);
+        this.ctx.quadraticCurveTo(x, y, x + r, y);
+        this.ctx.closePath();
+        this.ctx.stroke();
+    }
+}
+
+/**
+ * 关卡加载与管理
+ * - 开发模式：通过 fetch 从 levels/ 目录异步加载 JSON
+ * - 构建模式：内嵌数据由构建脚本注入 LEVEL_DATA
+ */
+
+class LevelManager {
+    constructor() {
+        this.levels = [];
+        this.currentLevel = null;
+        this.currentIdx = 0;
+        this.completed = new Set();
+        this._loaded = false;
+    }
+
+    async loadAll() {
+        if (this._loaded) return this.levels.length;
+        // 构建模式：使用内嵌数据
+        if (typeof LEVEL_DATA !== 'undefined' && LEVEL_DATA.length > 0) {
+            this.levels = JSON.parse(JSON.stringify(LEVEL_DATA));
+            this._loaded = true;
+            return this.levels.length;
+        }
+        // 开发模式：fetch 加载
+        const keys = [];
+        for (let i = 1; i <= 99; i++) keys.push(`levels/level_${String(i).padStart(2, '0')}.json`);
+        const results = await Promise.allSettled(
+            keys.map(url => fetch(url).then(r => { if (!r.ok) throw new Error(); return r.json(); }))
+        );
+        for (const r of results) {
+            if (r.status === 'fulfilled') this.levels.push(r.value);
+            else break;
+        }
+        this.levels.sort((a, b) => a.id - b.id);
+        this._loaded = true;
+        return this.levels.length;
+    }
+
+    load(index) {
+        if (index < 0 || index >= this.levels.length) return null;
+        this.currentIdx = index;
+        this.currentLevel = JSON.parse(JSON.stringify(this.levels[index]));
+        return this.currentLevel;
+    }
+
+    next() {
+        if (this.currentIdx < this.levels.length - 1) return this.load(this.currentIdx + 1);
+        return null;
+    }
+
+    markCompleted(idx) { this.completed.add(idx ?? this.currentIdx); }
+    isCompleted(idx) { return this.completed.has(idx ?? this.currentIdx); }
+    getTotal() { return this.levels.length; }
+}
+
+/**
+ * 游戏引擎 - 串联所有组件
+ */
+
+class GameEngine {
+    constructor(canvas) {
+        this.canvas = canvas;
+        this.renderer = new Renderer(canvas);
+        this.player = null;
+        this.mechanisms = new MechanismManager();
+        this.levelManager = new LevelManager();
+        this.grid = null;
+        this.goalX = 0;
+        this.goalY = 0;
+        this.state = 'idle';      // idle | running | success | failed
+        this.logs = [];
+        this.time = 0;
+        this.lastTime = 0;
+
+        // 机关事件
+        this.mechanisms.onActivate = (m) => {
+            this.addLog(`⚙️ 机关 [${m.id}] 已激活`);
+        };
+        this.mechanisms.onDeactivate = (m) => {
+            this.addLog(`⚙️ 机关 [${m.id}] 已关闭`);
+        };
+
+        this._loop = this._loop.bind(this);
+    }
+
+    addLog(msg) {
+        this.logs.push(msg);
+        if (this.onLog) this.onLog(msg);
+    }
+
+    // 加载关卡
+    loadLevel(index) {
+        const level = this.levelManager.load(index);
+        if (!level) return false;
+
+        this.grid = level.grid;
+        this.goalX = level.goal.x;
+        this.goalY = level.goal.y;
+        this.state = 'idle';
+        this.logs = [];
+
+        // 重置机关
+        this.mechanisms.clear();
+        for (const m of level.mechanisms) {
+            this.mechanisms.add(m);
+        }
+
+        // 重置玩家
+        this.player = new Player(level.start.x, level.start.y, level.start.dir);
+
+        // 调整画布大小和渲染
+        this._resizeCanvas();
+        this.renderer.centerMap(level.grid[0].length, level.grid.length);
+
+        return level;
+    }
+
+    _resizeCanvas() {
+        const h = this.grid.length;
+        const w = this.grid[0].length;
+        const maxCellW = Math.floor((window.innerWidth * 0.5 - 40) / w);
+        const maxCellH = Math.floor((window.innerHeight - 140) / h);
+        this.renderer.cellSize = Math.min(64, Math.max(32, Math.min(maxCellW, maxCellH)));
+        this.canvas.width = w * this.renderer.cellSize + 40;
+        this.canvas.height = h * this.renderer.cellSize + 40;
+    }
+
+    // 获取给解释器的 Game API
+    getGameAPI() {
+        const engine = this;
+        return {
+            move(dir, steps) {
+                if (engine.state !== 'running') return false;
+                // 无参数时使用玩家当前方向
+                if (!dir) dir = engine.player.dir;
+                const d = Player.DIR_MAP[dir];
+                if (!d) { engine.addLog(`❌ 无效方向: ${dir}`); return false; }
+                steps = steps || 1;
+                for (let i = 0; i < steps; i++) {
+                    const nx = engine.player.x + d.dx;
+                    const ny = engine.player.y + d.dy;
+                    if (engine._canMoveTo(nx, ny)) {
+                        engine.player.x = nx;
+                        engine.player.y = ny;
+                        engine.player.animProgress = 0;
+                        engine.player.setDirection(dir);
+                        engine.addLog(`→ ${dir} 移动到 (${nx}, ${ny})`);
+                    } else {
+                        engine.addLog(`🚫 ${dir} 方向被阻挡`);
+                        break;
+                    }
+                }
+                engine._checkGoal();
+                return true;
+            },
+            turn(dir) {
+                if (!dir) {
+                    // 无参数时顺时针转 90°
+                    const order = ['up', 'right', 'down', 'left'];
+                    const idx = order.indexOf(engine.player.dir);
+                    dir = order[(idx + 1) % 4];
+                }
+                engine.player.setDirection(dir);
+                engine.addLog(`↻ 转向 ${dir}`);
+                return true;
+            },
+            wait() { return true; },
+            activate(name) {
+                // 检查玩家是否站在按钮上
+                const here = engine.mechanisms.getByPos(engine.player.x, engine.player.y);
+                if (!here || here.id !== name || here.type !== 'button') {
+                    engine.addLog(`❌ 你不在 [${name}] 的位置上，无法激活`);
+                    return false;
+                }
+                const ok = engine.mechanisms.activate(name);
+                if (ok) engine.addLog(`✨ 激活 [${name}]`);
+                else engine.addLog(`❌ 找不到机关: ${name}`);
+                return ok;
+            },
+            deactivate(name) {
+                return engine.mechanisms.deactivate(name);
+            },
+            grab() {
+                const m = engine.mechanisms.getByPos(engine.player.x, engine.player.y);
+                if (m && m.type === 'key') {
+                    engine.player.addItem(m.keyName);
+                    engine.mechanisms.items.splice(engine.mechanisms.items.indexOf(m), 1);
+                    engine.addLog(`🔑 拾取了 [${m.keyName}]`);
+                    return m.keyName;
+                }
+                engine.addLog(`❌ 这里没有可拾取的物品`);
+                return null;
+            },
+            drop() {
+                engine.addLog('📦 放下了物品');
+                return true;
+            },
+            use(itemName) {
+                if (engine.player.hasItem(itemName)) {
+                    // 检查前方是否有门
+                    const dir = Player.DIR_MAP[engine.player.dir];
+                    const fx = engine.player.x + dir.dx;
+                    const fy = engine.player.y + dir.dy;
+                    const door = engine.mechanisms.getByPos(fx, fy);
+                    if (door && door.type === 'door') {
+                        door.active = true;
+                        engine.player.removeItem(itemName);
+                        engine.addLog(`🔑 使用 [${itemName}] 打开了门`);
+                        return true;
+                    }
+                    // 检查脚下
+                    const doorHere = engine.mechanisms.getByPos(engine.player.x, engine.player.y);
+                    if (doorHere && doorHere.type === 'door') {
+                        doorHere.active = true;
+                        engine.player.removeItem(itemName);
+                        engine.addLog(`🔑 使用 [${itemName}] 打开了门`);
+                        return true;
+                    }
+                    engine.addLog(`❌ 前方没有可以用钥匙打开的门`);
+                    return false;
+                }
+                engine.addLog(`❌ 没有物品 [${itemName}]`);
+                return false;
+            },
+            isWall(dir) {
+                const d = Player.DIR_MAP[dir];
+                if (!d) return false;
+                const nx = engine.player.x + d.dx;
+                const ny = engine.player.y + d.dy;
+                return engine._isWall(nx, ny) || engine.mechanisms.isBlocked(nx, ny);
+            },
+            isAt(name) {
+                if (name === 'exit') {
+                    return engine.player.x === engine.goalX && engine.player.y === engine.goalY;
+                }
+                return false;
+            },
+            hasItem(name) {
+                return engine.player.hasItem(name);
+            },
+            isActive(name) {
+                return engine.mechanisms.isActive(name);
+            },
+            countItems(name) {
+                return engine.player.countItems(name);
+            },
+            scan() {
+                const dir = Player.DIR_MAP[engine.player.dir];
+                if (!dir) return 'unknown';
+                const nx = engine.player.x + dir.dx;
+                const ny = engine.player.y + dir.dy;
+                if (engine._isWall(nx, ny)) return 'wall';
+                const m = engine.mechanisms.getByPos(nx, ny);
+                if (m) return m.type;
+                if (nx === engine.goalX && ny === engine.goalY) return 'exit';
+                return 'empty';
+            },
+            onLog(msg) { engine.addLog(msg); },
+            onError(msg) { engine.addLog(`❌ ${msg}`); },
+        };
+    }
+
+    _canMoveTo(x, y) {
+        if (y < 0 || y >= this.grid.length) return false;
+        if (x < 0 || x >= this.grid[y].length) return false;
+        if (this.grid[y][x] === 1) return false;
+        if (this.mechanisms.isBlocked(x, y)) return false;
+        return true;
+    }
+
+    _isWall(x, y) {
+        if (y < 0 || y >= this.grid.length) return true;
+        if (x < 0 || x >= this.grid[y].length) return true;
+        return this.grid[y][x] === 1;
+    }
+
+    _checkGoal() {
+        if (this.player.x === this.goalX && this.player.y === this.goalY) {
+            this.state = 'success';
+            this.addLog('🎉 到达终点！通关成功！');
+            this.levelManager.markCompleted();
+            if (this.onSuccess) this.onSuccess();
+        }
+    }
+
+    // 运行代码
+    runCode(source) {
+        this.state = 'running';
+        this.logs = [];
+
+        try {
+            // 编译
+            const lexer = new window.MiniPy.Lexer(source);
+            const tokens = lexer.tokenize();
+
+            // 检查词法错误
+            const errTok = tokens.find(t => t.type === 'ERROR');
+            if (errTok) {
+                this.state = 'failed';
+                return { success: false, error: `词法错误 L${errTok.line}: ${errTok.value}` };
+            }
+
+            // 解析
+            const parser = new window.MiniPy.Parser(tokens);
+            const ast = parser.parse();
+
+            // 解释执行
+            const interpreter = new window.MiniPy.Interpreter(this.getGameAPI());
+            const result = interpreter.execute(ast);
+
+            if (result.success && this.state !== 'success') {
+                this.state = 'failed';
+                this.addLog('⚠️ 代码执行完毕，但未到达终点');
+                result.logs = this.logs;
+            } else if (result.success) {
+                result.logs = this.logs;
+            } else {
+                this.state = 'failed';
+            }
+
+            return result;
+        } catch (e) {
+            this.state = 'failed';
+            const msg = `${e.name || 'Error'}: ${e.message}`;
+            this.addLog(`❌ ${msg}`);
+            return { success: false, error: msg };
+        }
+    }
+
+    // 重置当前关卡
+    reset() {
+        this.loadLevel(this.levelManager.currentIdx);
+    }
+
+    // 渲染循环
+    start() {
+        this.lastTime = performance.now();
+        requestAnimationFrame(this._loop);
+    }
+
+    _loop(timestamp) {
+        const dt = (timestamp - this.lastTime) / 1000;
+        this.lastTime = timestamp;
+        this.time += dt;
+
+        // 更新玩家动画
+        if (this.player) this.player.update(dt);
+
+        // 渲染
+        this.render();
+
+        requestAnimationFrame(this._loop);
+    }
+
+    render() {
+        this.renderer.clear();
+        if (!this.grid || !this.player) return;
+
+        this.renderer.drawGrid(this.grid, this.mechanisms);
+        this.renderer.drawGoal(this.goalX, this.goalY, this.time);
+        this.renderer.drawPlayer(this.player, this.time);
+        this.renderer.drawLabels(this.mechanisms);
+
+        // 通关状态
+        if (this.state === 'success') {
+            this._drawOverlay('🎉 通关成功！', '#00e676');
+        }
+    }
+
+    _drawOverlay(text, color) {
+        const ctx = this.renderer.ctx;
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        ctx.fillStyle = color;
+        ctx.font = `bold ${this.canvas.width * 0.06}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, this.canvas.width / 2, this.canvas.height / 2);
+    }
+}
+
+/**
+ * 主入口 - CodeQuest
+ */
+
+let engine;
+let editor;
+
+async function init() {
+    const canvas = document.getElementById('game-canvas');
+    engine = new GameEngine(canvas);
+    editor = document.getElementById('code-editor');
+
+    // 异步加载关卡
+    const count = await engine.levelManager.loadAll();
+    if (count === 0) {
+        addLog('❌ 未找到关卡数据', 'error');
+        return;
+    }
+
+    // Tab 键支持
+    editor.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            const start = editor.selectionStart;
+            const end = editor.selectionEnd;
+            editor.value = editor.value.substring(0, start) + '    ' + editor.value.substring(end);
+            editor.selectionStart = editor.selectionEnd = start + 4;
+        }
+        // Ctrl+Enter 运行
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            runCode();
+        }
+    });
+
+    // 构建关卡选择器
+    buildLevelSelector();
+
+    // 加载第一关
+    loadLevel(0);
+
+    // 启动渲染循环
+    engine.start();
+
+    // 更新信息
+    setInterval(updateInfo, 100);
+}
+
+function buildLevelSelector() {
+    const container = document.getElementById('level-selector');
+    for (let i = 0; i < engine.levelManager.getTotal(); i++) {
+        const btn = document.createElement('button');
+        btn.className = 'level-btn';
+        btn.textContent = i + 1;
+        btn.onclick = () => loadLevel(i);
+        container.appendChild(btn);
+    }
+}
+
+function loadLevel(index) {
+    const level = engine.loadLevel(index);
+    if (!level) return;
+
+    editor.value = level.starterCode;
+    document.getElementById('level-title').textContent = `第 ${level.id} 关：${level.name}`;
+    document.getElementById('level-desc').textContent = level.description;
+    document.getElementById('info-level').textContent = level.id;
+
+    clearConsole();
+    addLog(`📍 第 ${level.id} 关：${level.name}`, '');
+
+    // 更新选择器样式
+    document.querySelectorAll('.level-btn').forEach((btn, i) => {
+        btn.classList.remove('active', 'completed');
+        if (i === index) btn.classList.add('active');
+        if (engine.levelManager.isCompleted(i)) btn.classList.add('completed');
+    });
+}
+
+function runCode() {
+    const code = editor.value;
+    if (!code.trim()) return;
+
+    clearConsole();
+    addLog('▶ 开始执行...', '');
+    engine.onSuccess = () => {
+        addLog('🎉 通关成功！', 'success');
+        updateLevelButtons();
+    };
+
+    const result = engine.runCode(code);
+
+    if (result.logs) {
+        result.logs.forEach(l => addLog(l, ''));
+    }
+    if (result.error) {
+        addLog(result.error, 'error');
+    }
+
+    engine.onSuccess = null;
+}
+
+function resetLevel() {
+    engine.reset();
+    const level = engine.levelManager.currentLevel;
+    editor.value = level.starterCode;
+    clearConsole();
+    addLog('🔄 关卡已重置', '');
+}
+
+function showHint() {
+    const level = engine.levelManager.currentLevel;
+    const box = document.getElementById('hint-box');
+    box.textContent = `💡 ${level.hint}`;
+    box.classList.add('show');
+    setTimeout(() => box.classList.remove('show'), 4000);
+}
+
+function clearConsole() {
+    document.getElementById('console-output').innerHTML = '';
+}
+
+function addLog(msg, cls) {
+    const con = document.getElementById('console-output');
+    const div = document.createElement('div');
+    div.className = 'console-log' + (cls ? ' ' + cls : '');
+    div.textContent = msg;
+    con.appendChild(div);
+    con.scrollTop = con.scrollHeight;
+}
+
+function updateInfo() {
+    if (!engine.player) return;
+    const p = engine.player;
+    const dirMap = { right: '→', left: '←', up: '↑', down: '↓' };
+    document.getElementById('info-pos').textContent = `(${p.x}, ${p.y})`;
+    document.getElementById('info-items').textContent = p.inventory.length ? p.inventory.join(', ') : '无';
+    document.getElementById('info-dir').textContent = dirMap[p.dir] || p.dir;
+}
+
+function updateLevelButtons() {
+    document.querySelectorAll('.level-btn').forEach((btn, i) => {
+        if (engine.levelManager.isCompleted(i)) btn.classList.add('completed');
+    });
+}
+
+// 启动
+window.addEventListener('DOMContentLoaded', init);
+
+</script>
+
+</body>
+</html>

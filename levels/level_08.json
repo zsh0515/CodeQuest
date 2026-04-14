@@ -1,0 +1,23 @@
+{
+    "id": 8,
+    "name": "综合挑战",
+    "description": "运用所学一切：函数、循环、条件、物品！",
+    "hint": "先定义函数，再规划路线：拿钥匙→开门→按按钮→绕到出口",
+    "starterCode": "# 综合挑战 - 运用你学到的一切！\ndef go_right():\n    while not is_wall(right):\n        move(right, 1)\n\ndef go_left():\n    while not is_wall(left):\n        move(left, 1)\n\ndef go_down():\n    while not is_wall(down):\n        move(down, 1)\n\n# 向右走拿钥匙，然后开门\ngo_right()\nuse(\"key\")\nmove(right, 1)\n\n# 向下穿过竖通道\ngo_down()\n\n# 向左走按按钮\ngo_left()\nactivate(\"btn1\")\n\n# 向左走到出口\ngo_left()\n",
+    "grid": [
+        [1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 0, 3, 0, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1]
+    ],
+    "start": { "x": 1, "y": 1, "dir": "right" },
+    "goal": { "x": 1, "y": 4 },
+    "mechanisms": [
+        { "id": "key1", "type": "key", "x": 2, "y": 1, "keyName": "key" },
+        { "id": "door1", "type": "door", "x": 4, "y": 1, "active": false },
+        { "id": "btn1", "type": "button", "x": 4, "y": 4, "linkedTo": "door2" },
+        { "id": "door2", "type": "door", "x": 2, "y": 4, "active": false }
+    ]
+}

@@ -1,0 +1,19 @@
+{
+    "id": 4,
+    "name": "循环的力量",
+    "description": "用 while 循环穿越弯弯绕绕的走廊",
+    "hint": "while not is_at(\"exit\"): 用 is_wall 检测岔路",
+    "starterCode": "# 用循环走到终点\n# 右边有路时走右边，否则前进\nwhile not is_at(\"exit\"):\n    if is_wall(right):\n        move(down, 1)\n    else:\n        move(right, 1)\n",
+    "grid": [
+        [1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 0, 0, 1],
+        [1, 1, 1, 1, 0, 1],
+        [1, 0, 0, 0, 0, 1],
+        [1, 0, 1, 1, 1, 1],
+        [1, 0, 0, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1]
+    ],
+    "start": { "x": 1, "y": 1, "dir": "down" },
+    "goal": { "x": 4, "y": 5 },
+    "mechanisms": []
+}

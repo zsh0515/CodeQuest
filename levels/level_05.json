@@ -1,0 +1,19 @@
+{
+    "id": 5,
+    "name": "分支决策",
+    "description": "根据前方情况选择不同路径",
+    "hint": "用 is_wall() 检测方向",
+    "starterCode": "# 根据情况选择路线\nwhile not is_at(\"exit\"):\n    if is_wall(right):\n        if is_wall(down):\n            move(left, 1)\n        else:\n            move(down, 1)\n    else:\n        move(right, 1)\n",
+    "grid": [
+        [1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 1, 0, 0, 1],
+        [1, 0, 0, 1, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 1, 0, 0, 1],
+        [1, 0, 0, 1, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1]
+    ],
+    "start": { "x": 1, "y": 1, "dir": "right" },
+    "goal": { "x": 5, "y": 5 },
+    "mechanisms": []
+}
